@@ -19728,7 +19728,7 @@ function lcDocumentViewer({assetId,assets,onClose}) {
     (async()=>{try{
       const res=await fetch('/api/assets/'+encodeURIComponent(assetId));if(!res.ok)throw Error('无法读取文档，请确认数据文件夹仍可访问。');
       const blob=await res.blob();url=URL.createObjectURL(blob);
-      const text=ext==='md'?await blob.text():ext==='docx'?await window.LightCanvasDocuments.wordText(blob):'';
+      const text=ext==='txt'?window.LightCanvasDocuments.text(await blob.arrayBuffer()):ext==='md'?await blob.text():ext==='docx'?await window.LightCanvasDocuments.wordText(blob):'';
       if(alive)setState({url,text,loading:false});else if(url)URL.revokeObjectURL(url);
     }catch(error){if(alive)setState({url,error:error.message,loading:false});else if(url)URL.revokeObjectURL(url)}})();
     return()=>{alive=false;if(url)URL.revokeObjectURL(url)};
@@ -19747,7 +19747,7 @@ function lcDocumentViewer({assetId,assets,onClose}) {
   return Jc.createPortal(b.jsx("div",{className:"document-viewer-overlay",onMouseDown:event=>{if(event.target===event.currentTarget)onClose()},children:b.jsxs("section",{ref:dialog,className:"document-viewer",role:"dialog","aria-modal":true,"aria-labelledby":"document-viewer-title",children:[
     b.jsxs("header",{children:[b.jsxs("div",{children:[b.jsx("h2",{id:"document-viewer-title",children:asset?.name||"文档预览"}),b.jsx("p",{children:asset?`${ext.toUpperCase()} · ${window.LightCanvasDocuments.size(asset.size)} · 原始文件`:"文件不存在"})]}),b.jsxs("div",{className:"document-viewer-actions",children:[state.url&&b.jsxs("a",{href:state.url,download:asset?.name,className:"text-btn",children:[b.jsx(Xa,{size:16}),"下载原文件"]}),b.jsx("button",{type:"button",className:"node-icon","aria-label":"关闭文档预览",onClick:onClose,children:b.jsx(Yl,{size:20})})]})]}),
     b.jsxs("div",{className:"document-viewer-content nowheel",children:[
-      state.loading?b.jsx("p",{role:"status",className:"document-preview-state",children:"正在读取文档…"}):state.error?b.jsx("p",{role:"alert",className:"document-preview-state",children:state.error}):ext==='pdf'?b.jsx("iframe",{title:asset?.name||"PDF 文档",src:state.url}):ext==='md'?b.jsx("article",{className:"document-prose",children:b.jsx(JS,{text:state.text})}):ext==='docx'?b.jsxs("article",{className:"document-prose",children:[b.jsx("p",{className:"document-preview-note",children:"Word 文字预览 · 图片与原始排版请下载后用 Word 查看"}),b.jsx("pre",{children:state.text||"未找到可预览的正文，请下载原文件查看。"})]}):b.jsx("p",{className:"document-preview-state",children:"浏览器无法预览旧版 .doc 正文，请下载原文件后用 Word 打开。"})
+      state.loading?b.jsx("p",{role:"status",className:"document-preview-state",children:"正在读取文档…"}):state.error?b.jsx("p",{role:"alert",className:"document-preview-state",children:state.error}):ext==='pdf'?b.jsx("iframe",{title:asset?.name||"PDF 文档",src:state.url}):ext==='md'?b.jsx("article",{className:"document-prose",children:b.jsx(JS,{text:state.text})}):ext==='txt'?b.jsx("article",{className:"document-prose",children:b.jsx("pre",{children:state.text})}):ext==='docx'?b.jsxs("article",{className:"document-prose",children:[b.jsx("p",{className:"document-preview-note",children:"Word 文字预览 · 图片与原始排版请下载后用 Word 查看"}),b.jsx("pre",{children:state.text||"未找到可预览的正文，请下载原文件查看。"})]}):b.jsx("p",{className:"document-preview-state",children:"浏览器无法预览旧版 .doc 正文，请下载原文件后用 Word 打开。"})
     ]})
   ]})}),document.body);
 }
@@ -19757,14 +19757,14 @@ function lcDocumentAttachments({nodeId,data,context}) {
   if(!files.length)return null;
   return b.jsxs("section",{className:"document-attachments","aria-label":"文档附件",children:[
     b.jsx("ul",{children:files.map(file=>{const asset=context.assets[file.id];return b.jsxs("li",{children:[b.jsx(q2,{size:17,"aria-hidden":true}),b.jsxs("div",{children:[b.jsx("button",{type:"button",className:"document-name",title:"预览文档",onClick:()=>context.readDocument(file.id),children:asset?.name||"文档不存在"}),b.jsx("small",{children:asset?window.LightCanvasDocuments.size(asset.size)+(file.edgeId?' · 来自连线':''):"请移除后重新添加"})]}),b.jsx("button",{type:"button",className:"node-icon","aria-label":`${file.edgeId?'断开文档':'移除文档'}：${asset?.name||file.id}`,title:file.edgeId?"断开文档连线":"移除文档",onClick:()=>file.edgeId?context.unlink(file.edgeId):context.update(nodeId,{documentIds:(data.documentIds||[]).filter(id=>id!==file.id)}),children:b.jsx(Yl,{size:14})})]},file.key);})}),
-    b.jsx("p",{children:data.mode==='chat'?"发送时附带原文件 · 仅 Responses 聊天接口":"文档仅用于聊天，请切换到聊天或移除文档。"})
+    b.jsx("p",{children:data.mode==='chat'?(files.every(file=>window.LightCanvasDocuments.mime(context.assets[file.id]?.name)==='text/plain')?"TXT 原文随消息发送":"发送时附带原文件 · 其他文档仅 Responses 聊天接口"):"文档仅用于聊天，请切换到聊天或移除文档。"})
   ]});
 }
 function lcDocumentNode({id,data,selected,context}) {
   const asset=context.assets[data.documentIds?.[0]];
   return b.jsxs("article",{className:`canvas-card document-card ${selected?'is-selected':''}`,"data-testid":"node-document",children:[
     b.jsxs("header",{className:"node-drag-handle",children:[b.jsxs("span",{className:"node-title",children:[b.jsx(q2,{size:16}),"参考文档"]}),b.jsx("button",{className:"node-icon","aria-label":"删除节点",onClick:()=>context.remove(id),children:b.jsx(bc,{size:14})})]}),
-    b.jsxs("div",{className:"document-node-body nodrag nopan",children:[b.jsx(q2,{size:28,"aria-hidden":true}),b.jsx("button",{type:"button",className:"document-node-open",title:"预览文档",onClick:()=>context.readDocument(data.documentIds?.[0]),children:asset?.name||"文档不存在"}),asset&&b.jsx("small",{children:window.LightCanvasDocuments.size(asset.size)}),b.jsx("p",{children:"点击文件名预览；右侧端口可连到聊天节点，发送时附带原文件。"})]}),
+    b.jsxs("div",{className:"document-node-body nodrag nopan",children:[b.jsx(q2,{size:28,"aria-hidden":true}),b.jsx("button",{type:"button",className:"document-node-open",title:"预览文档",onClick:()=>context.readDocument(data.documentIds?.[0]),children:asset?.name||"文档不存在"}),asset&&b.jsx("small",{children:window.LightCanvasDocuments.size(asset.size)}),b.jsx("p",{children:window.LightCanvasDocuments.mime(asset?.name)==='text/plain'?"点击文件名预览；右侧端口可连到聊天节点，发送时包含 TXT 全文。":"点击文件名预览；右侧端口可连到聊天节点，发送时附带原文件。"})]}),
     b.jsx(Ya,{type:"source",position:Ie.Right,className:"canvas-handle"})
   ]});
 }
@@ -20733,7 +20733,7 @@ function V8() {
       try {
         const target=qe.current.find(w=>w.id===ge)?.nodes.find(n=>n.id===Z),chat=target?.data.kind==='input'&&target.data.mode==='chat';
         const je = ue.filter(file=>["image/png","image/jpeg","image/webp"].includes(file.type)||window.LightCanvasDocuments.mime(file.name));
-        if(je.length!==ue.length||!je.length)throw Error(chat?"请选择 PNG、JPEG、WebP 图片或 MD、Word、PDF 文档。":"请选择 PNG、JPEG 或 WebP 图片。");
+        if(je.length!==ue.length||!je.length)throw Error(chat?"请选择 PNG、JPEG、WebP 图片或 TXT、MD、Word、PDF 文档。":"请选择 PNG、JPEG 或 WebP 图片。");
         for(const file of je){
           if(window.LightCanvasDocuments.mime(file.name)){
             if(!chat)throw Error("文档仅用于聊天，请切换到聊天后添加。");
@@ -20815,7 +20815,7 @@ function V8() {
     const uploadTag="canvas:"+Ta();te.current.set(uploadTag,1);me(Object.fromEntries(te.current));
     try {
       const supported=files.filter(file=>["image/png","image/jpeg","image/webp"].includes(file.type)||window.LightCanvasDocuments.mime(file.name));
-      if(!supported.length || supported.length!==files.length) throw new Error("请选择 PNG、JPEG、WebP 图片或 MD、Word、PDF 文档。");
+      if(!supported.length || supported.length!==files.length) throw new Error("请选择 PNG、JPEG、WebP 图片或 TXT、MD、Word、PDF 文档。");
       for(const file of supported)if(window.LightCanvasDocuments.mime(file.name))window.LightCanvasDocuments.validate(file);
       if(supported.some(file=>!window.LightCanvasDocuments.mime(file.name)&&file.size>20*1024*1024)) throw new Error("单张图片不能超过 20 MB");
       be("正在保存画布附件…");
@@ -20934,7 +20934,7 @@ function V8() {
       const html=event.clipboardData?.getData('text/html')||'';
       if(html){const images=Array.from(html.matchAll(/src\s*=\s*["'](data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+\/=]+)["']/gi),match=>match[1]);if(images.length){event.preventDefault();Promise.all(images.map(async(src,index)=>{const blob=await fetch(src).then(r=>r.blob());return new File([blob],`clipboard-${index+1}.${blob.type.split('/')[1]}`,{type:blob.type});})).then(files=>pasteImages(files,targetId||null)).catch(error=>be(error.message));return;}}
       if(event.target.closest?.('.canvas-paste-target')||!editable(event.target))event.preventDefault();
-      if(event.clipboardData?.files?.length)be('请选择 PNG、JPEG、WebP 图片或 MD、Word、PDF 文档。');
+      if(event.clipboardData?.files?.length)be('请选择 PNG、JPEG、WebP 图片或 TXT、MD、Word、PDF 文档。');
     };
     const fallback=event=>{
       if(!(event.ctrlKey||event.metaKey)||event.key.toLowerCase()!=='v'||event.repeat||blocked(event)||editable(event.target))return;
@@ -20974,7 +20974,10 @@ function V8() {
   }, children: [b.jsx(Xa, { size: 15 }), b.jsx("span", { children: "导出结构" })] }), b.jsx("button", { className: "icon-btn", "aria-label": "打开设置", onClick: () => {
     Ke().then(() => Y(true)).catch(() => {
     });
-  }, children: b.jsx(Xm, { size: 18 }) })] })] }), b.jsxs("div", { className: "canvas-layout", children: [b.jsxs("div", { className: "canvas-container", ref: de, tabIndex: 0, "aria-label": "节点画布", onPointerMoveCapture:rememberPointer, onPointerDownCapture:rememberPointer, onDoubleClick: (Z) => {
+  }, children: b.jsx(Xm, { size: 18 }) })] })] }), b.jsxs("div", { className: "canvas-layout", children: [b.jsxs("div", { className: "canvas-container", ref: de, tabIndex: 0, "aria-label": "节点画布", onPointerMoveCapture:rememberPointer, onPointerDownCapture:rememberPointer,onDragOver:event=>{if(event.dataTransfer?.types.includes('Files'))event.preventDefault();},onDrop:event=>{
+    const files=Array.from(event.dataTransfer?.files||[]);if(!files.length)return;
+    event.preventDefault();event.stopPropagation();pasteImages(files,null,{position:Ae.screenToFlowPosition({x:event.clientX,y:event.clientY}),atPointer:true});
+  }, onDoubleClick: (Z) => {
     Z.target.classList.contains("react-flow__pane") && bt("chat", Ae.screenToFlowPosition({ x: Z.clientX, y: Z.clientY }));
   }, onPointerDown: (Z) => {
     var ue;

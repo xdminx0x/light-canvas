@@ -1,4 +1,4 @@
-# 轻画布开发交接 · 3.0.2
+# 轻画布开发交接 · 3.0.3
 
 详见CHANGELOG.md。运行时双击index.html，选择本机数据文件夹。仓库不包含用户数据；首次使用新建数据文件夹并配置 API。不要改回必须命令启动的服务器。
 
@@ -93,7 +93,7 @@ Python 3 执行 src/rebuild.py；在src 目录 npm test。Node/Playwright/Chrome
 - 文档预览复用安全 Markdown 渲染；PDF 使用本地 Blob iframe，DOCX 只解析 word/document.xml 的文字，不执行宏/外链；关闭释放 Blob URL 并恢复焦点。旧 DOC 提供原文件下载。
 - documents.mjs 覆盖原始字节、多格式附件、预览与关闭、剪贴板节点、实际端口连接/断开/重连、换文件与删除、刷新恢复、历史和清理保留、协议与大小限制。
 
-## 图片选择与历史切换 · 3.0.2
+## 图片选择与历史切换 · 3.0.3
 
 - 细节等级复用 params.quality，不引入另一套参数；nE 与 lc13NodeOptions 同步展示，后端仍按原值发送 quality。
 - 点击结果图片先更新 selected，再调用原 read；参考图片在 mousedown 选中后继续走原链接读取原始字节，保留拖拽。选中只改变节点底色，不滤镜处理原图。
@@ -101,8 +101,15 @@ Python 3 执行 src/rebuild.py；在src 目录 npm test。Node/Playwright/Chrome
 - recoverInterruptedRuns 在安装数据文件夹或临时种子后，将本页不在 active 中的 queued/running 改为 unknown 并保存；保留记录及已有结果，不恢复/重发网络请求。已有手动再次发送确认继续生效。
 - image-controls.mjs 覆盖参数与摘要、原有点击打开、选中灰底、跨生成记录的图库切换、边界与输入框方向键、中断记录持久化且零外部请求。
 
-## 框选与输入 · 3.0.2
+## 框选与输入 · 3.0.3
 
 - React Flow 的 nodesselection-rect 位于节点上方，不应拦截内部编辑控件。仅将其 pointer-events 改为 none，保留框选、选中背景及通过节点标题栏进行多选拖动。
 - prompt-caret.mjs 必须先真实拖动框选，再验证点击定位、编辑、中文 IME、拉高/滚动/缩放及多选后标题栏整体拖动；仅点击标题选择无法复现此问题。
 - M8 共用细节等级的中文短标签，折叠摘要直接显示 M8[quality]；接口参数值仍使用原来的 low/medium/high 等。
+
+## TXT · 3.0.3
+
+- documents.js 将 txt 识别为 text/plain。TXT 可用于 Chat Completions/Responses，其他文档仍要求 Responses；格式和请求总量校验继续共用。
+- TXT 请求片段以 lcTextDocument 引用本地资源，发送前 materialize 读取 loadAsset 原文件并严格 UTF-8 解码，按协议生成 text/input_text；元标记不会发给上游，也不把正文副本塞入画布或请求快照。原文件字节、换行和 BOM 不变。
+- 画布空白处 drop 共用 pasteImages 的附件节点创建与保存逻辑，位置直接使用 drop 的屏幕坐标转换，避免沿用过期鼠标位置；节点内 drop 继续作为附件添加并阻止冒泡。
+- txt-documents.mjs 覆盖缩放/平移下拖入位置、原始字节、纯文本预览、实际端口连接与断开、两种协议的全文、聊天节点直接拖入，以及无效 UTF-8 在外部请求前失败。
