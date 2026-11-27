@@ -19757,7 +19757,7 @@ function lcDocumentAttachments({nodeId,data,context}) {
   if(!files.length)return null;
   return b.jsxs("section",{className:"document-attachments","aria-label":"文档附件",children:[
     b.jsx("ul",{children:files.map(file=>{const asset=context.assets[file.id];return b.jsxs("li",{children:[b.jsx(q2,{size:17,"aria-hidden":true}),b.jsxs("div",{children:[b.jsx("button",{type:"button",className:"document-name",title:"预览文档",onClick:()=>context.readDocument(file.id),children:asset?.name||"文档不存在"}),b.jsx("small",{children:asset?window.LightCanvasDocuments.size(asset.size)+(file.edgeId?' · 来自连线':''):"请移除后重新添加"})]}),b.jsx("button",{type:"button",className:"node-icon","aria-label":`${file.edgeId?'断开文档':'移除文档'}：${asset?.name||file.id}`,title:file.edgeId?"断开文档连线":"移除文档",onClick:()=>file.edgeId?context.unlink(file.edgeId):context.update(nodeId,{documentIds:(data.documentIds||[]).filter(id=>id!==file.id)}),children:b.jsx(Yl,{size:14})})]},file.key);})}),
-    b.jsx("p",{children:data.mode==='chat'?(files.every(file=>window.LightCanvasDocuments.mime(context.assets[file.id]?.name)==='text/plain')?"TXT 原文随消息发送":"发送时附带原文件 · 其他文档仅 Responses 聊天接口"):"文档仅用于聊天，请切换到聊天或移除文档。"})
+    b.jsx("p",{children:data.mode==='chat'?(files.every(file=>window.LightCanvasDocuments.isText(context.assets[file.id]?.name))?"TXT / MD 原文随消息发送":"Word / PDF 需要 Responses 聊天接口"):"文档仅用于聊天，请切换到聊天或移除文档。"})
   ]});
 }
 function lcDocumentNode({id,data,selected,context}) {

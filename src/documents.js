@@ -3,6 +3,7 @@ window.LightCanvasDocuments=(()=>{
   const types={txt:'text/plain',md:'text/markdown',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',pdf:'application/pdf'};
   const limit=50*1024*1024;
   const mime=name=>{const ext=String(name||'').toLowerCase().split('.').pop();return Object.hasOwn(types,ext)?types[ext]:'';};
+  const isText=name=>['text/plain','text/markdown'].includes(mime(name));
   const linked=(workspace,nodeId)=>(workspace?.edges||[]).filter(edge=>edge.target===nodeId&&edge.data?.kind==='reference').flatMap(edge=>(workspace.nodes.find(node=>node.id===edge.source)?.data.documentIds||[]).map(id=>({id,key:edge.id+id,edgeId:edge.id})));
   function validate(file){
     if(!mime(file.name))throw Error('请选择 TXT、Markdown（.md）、Word（.doc、.docx）或 PDF 文档。');
@@ -12,13 +13,13 @@ window.LightCanvasDocuments=(()=>{
   function validateRequest(ids,assets,protocol,mode){
     if(!ids.length)return;
     if(mode!=='chat')throw Error('文档仅用于聊天，请切换到聊天或移除文档。');
-    if(protocol!=='responses'&&!(protocol==='chat-completions'&&ids.every(id=>mime(assets[id]?.name)==='text/plain')))throw Error('TXT 支持当前聊天接口；其他文档需要 Responses 聊天接口，请选择 OpenAI 聊天。');
+    if(protocol!=='responses'&&!(protocol==='chat-completions'&&ids.every(id=>isText(assets[id]?.name))))throw Error('TXT、MD 支持当前聊天接口；Word、PDF 需要 Responses 聊天接口，请选择 OpenAI 聊天。');
     for(const id of ids){if(!assets[id])throw Error('文档不存在，请重新添加。');validate(assets[id]);}
     if(ids.reduce((sum,id)=>sum+assets[id].size,0)>=limit)throw Error('本次对话中的文档总大小须小于 50 MB，请移除部分文档或新建聊天。');
   }
   function text(bytes){
     try{return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes)}
-    catch{throw Error('TXT 不是有效的 UTF-8 文本，请用文本编辑器另存为 UTF-8 后重新添加。')}
+    catch{throw Error('TXT/MD 不是有效的 UTF-8 文本，请用文本编辑器另存为 UTF-8 后重新添加。')}
   }
   async function wordText(blob){
     const zip=await JSZip.loadAsync(blob),entry=zip.file('word/document.xml');
@@ -32,5 +33,5 @@ window.LightCanvasDocuments=(()=>{
     }).join('\n\n');
   }
   const size=bytes=>bytes<1024?`${bytes} B`:bytes<1024*1024?`${(bytes/1024).toFixed(1)} KB`:`${(bytes/1024/1024).toFixed(1)} MB`;
-  return {mime,linked,validate,validateRequest,wordText,text,size,accept:'.txt,.md,.doc,.docx,.pdf'};
+  return {mime,isText,linked,validate,validateRequest,wordText,text,size,accept:'.txt,.md,.doc,.docx,.pdf'};
 })();
