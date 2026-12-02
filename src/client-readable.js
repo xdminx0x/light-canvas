@@ -20982,7 +20982,7 @@ function V8() {
   }, onPointerDown: (Z) => {
     var ue;
     snapBypass.current=Z.altKey;
-    Ab(Z.target) || (ue = pasteSink.current || de.current) == null || ue.focus({ preventScroll: true });
+    Ab(Z.target) || Z.target.closest?.(".result-body") || (ue = pasteSink.current || de.current) == null || ue.focus({ preventScroll: true });
   }, children: [b.jsx("div",{ref:pasteSink,contentEditable:true,suppressContentEditableWarning:true,className:"canvas-paste-target",tabIndex:-1,"aria-hidden":true,onInput:event=>{event.currentTarget.textContent="";}}), b.jsx("input",{ref:canvasImageInput,hidden:true,type:"file",accept:"image/png,image/jpeg,image/webp",multiple:true,"aria-label":"导入多张图片",onChange:event=>{const files=lc15ClipboardImages({files:event.currentTarget.files});event.currentTarget.value="";if(files.length)pasteImages(files);}}), b.jsx("input",{ref:canvasDocumentInput,hidden:true,type:"file",accept:window.LightCanvasDocuments.accept,multiple:true,"aria-label":"导入多个文档",onChange:event=>{const files=Array.from(event.currentTarget.files||[]);event.currentTarget.value="";if(files.length)pasteImages(files);}}), Ee ? b.jsx(iE.Provider, { value: Za, children: b.jsxs(RA, { onlyRenderVisibleElements:true, nodes: Ee.nodes.map(lcCanvasFlowNode), edges: Ee.edges.map(edge => {
   const source = lcNodeIndex.get(edge.source), target = lcNodeIndex.get(edge.target);
   const images = window.LightCanvasImages.idsOf(source,c);

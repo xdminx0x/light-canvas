@@ -5,6 +5,18 @@ try{
  seed.state.workspace={w:{id:'w',name:'Caret',version:0,viewport:{x:30,y:30,zoom:1},edges:[],nodes:[{id:'input',type:'canvas',position:{x:100,y:80},data:{kind:'input',mode:'image',label:'Prompt',prompt:'0123456789 abcdefghijklmnopqrstuvwxyz\n中文提示词编辑位置测试，保持光标稳定。\n'+('long prompt words and wrapping 中文换行 '.repeat(25)),providerId:'demo',model:'demo-image',assetIds:[],params:{}}}]}};
  seed.state.workspace.w.nodes.push({id:'second',type:'canvas',position:{x:550,y:80},data:{kind:'note',label:'Second',prompt:'Second note',assetIds:[],params:{}}});
  const file=join(temp,'fixture.html');await writeFile(file,html.replace(match[1],JSON.stringify(seed)));const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());await page.route('https://**',r=>r.abort());await page.goto(pathToFileURL(file).href);await page.getByRole('button',{name:'临时打开',exact:true}).click();const field=page.getByRole('textbox',{name:'提示词',exact:true});await field.waitFor();const nodeBox=await page.locator('[data-id="input"]').boundingBox();await page.mouse.move(nodeBox.x-25,nodeBox.y-25);await page.mouse.down();await page.mouse.move(nodeBox.x+40,nodeBox.y+60,{steps:10});await page.mouse.up();await page.waitForFunction(()=>document.querySelector('[data-id="input"]')?.classList.contains('selected'));
+ const dragPoints=await field.evaluate(e=>{
+   const rect=e.getBoundingClientRect(),style=getComputedStyle(e);
+   const measure=document.createElement('canvas').getContext('2d');
+   measure.font=style.font;
+   const x=offset=>rect.x+e.clientLeft+parseFloat(style.paddingLeft)+measure.measureText(e.value.slice(0,offset)).width;
+   return {start:x(1),end:x(8),y:rect.y+e.clientTop+parseFloat(style.paddingTop)+parseFloat(style.lineHeight)/2};
+ });
+ await page.mouse.move(dragPoints.start,dragPoints.y);
+ await page.mouse.down();
+ await page.mouse.move(dragPoints.end,dragPoints.y,{steps:12});
+ await page.mouse.up();
+ assert.deepEqual(await field.evaluate(e=>[e.selectionStart,e.selectionEnd]),[1,8],'mouse drag selects text in a selected node');
  const clickOffset=async(offset)=>{
    await page.locator('.canvas-container').focus();await field.evaluate(e=>{e.scrollTop=0});
    const before=await field.evaluate((e,offset)=>{const s=getComputedStyle(e),r=e.getBoundingClientRect(),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');ctx.font=s.font;const scale=r.width/e.offsetWidth,lines=e.value.slice(0,offset).split('\n');return {x:r.x+(parseFloat(s.paddingLeft)+ctx.measureText(lines.at(-1)).width+0.5)*scale,y:r.y+parseFloat(s.lineHeight)*(lines.length-0.5)*scale,padding:s.paddingLeft,height:e.scrollHeight,viewport:document.querySelector('.react-flow__viewport').style.transform}},offset);

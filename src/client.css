@@ -256,3 +256,6 @@
 
 /* The selection frame must not cover editable node contents. Group drag uses node headers. */
 .react-flow__nodesselection-rect{pointer-events:none}
+
+/* Allow native text selection inside node content. */
+.react-flow__node .prompt-input,.react-flow__node .result-body{-webkit-user-select:text;user-select:text}
