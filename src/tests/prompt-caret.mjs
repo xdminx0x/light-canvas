@@ -17,6 +17,7 @@ try{
  await page.mouse.move(dragPoints.end,dragPoints.y,{steps:12});
  await page.mouse.up();
  assert.deepEqual(await field.evaluate(e=>[e.selectionStart,e.selectionEnd]),[1,8],'mouse drag selects text in a selected node');
+ assert.equal(await field.evaluate(e=>getComputedStyle(e,'::selection').backgroundColor),'rgb(36, 89, 169)','selected prompt text has a visible blue highlight');
  const clickOffset=async(offset)=>{
    await page.locator('.canvas-container').focus();await field.evaluate(e=>{e.scrollTop=0});
    const before=await field.evaluate((e,offset)=>{const s=getComputedStyle(e),r=e.getBoundingClientRect(),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');ctx.font=s.font;const scale=r.width/e.offsetWidth,lines=e.value.slice(0,offset).split('\n');return {x:r.x+(parseFloat(s.paddingLeft)+ctx.measureText(lines.at(-1)).width+0.5)*scale,y:r.y+parseFloat(s.lineHeight)*(lines.length-0.5)*scale,padding:s.paddingLeft,height:e.scrollHeight,viewport:document.querySelector('.react-flow__viewport').style.transform}},offset);

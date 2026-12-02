@@ -259,3 +259,5 @@
 
 /* Allow native text selection inside node content. */
 .react-flow__node .prompt-input,.react-flow__node .result-body{-webkit-user-select:text;user-select:text}
+
+.prompt-input::selection{background:#2459a9;color:#fff}
