@@ -73,12 +73,6 @@
 .image-options-v12 .image-option-secondary .image-option-field { flex: 1; min-width: 0; }
 .image-options-v12 .image-option-secondary select,
 .image-options-v12 .image-option-secondary input { min-height: 36px; }
-.lc-image-custom-size { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.lc-image-custom-size button { padding-inline: 8px; flex: 0 0 auto; }
-.lc-image-custom-size input { flex: 1; width: 0; min-width: 0; }
-.lc-image-output > summary { color: #555; font-size: 12px; cursor: pointer; }
-.lc-image-output > .image-option-row { margin-top: 7px; flex-wrap: wrap; }
-.image-options-v12 .lc-image-output .image-option-field { flex-basis: 40%; }
 .image-options-v12 .lc12-image-delivery { margin: -2px 0 0; color: #666; font-size: 11px; line-height: 1.65; }
 .image-options-v12 .image-option-issues { margin: 0; }
 .image-options-v12 ::selection { background: #d8d8d8; color: #171717; }

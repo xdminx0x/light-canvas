@@ -22,7 +22,6 @@ window.LightCanvasCosts=(()=>{
     const snap=run.snapshot||{},model=run.model||snap.model,usage=run.usage;
     const frozen=snap.imagePricing,p=frozen?.rates&&frozen.model===model&&frozen.currency==='USD'?frozen:pricing(model);
     const rows=[],notes=[],missing=[];
-    if(snap.request?.output_format==='svg')missing.push('未计入 SVG 矢量绘制用量');
     const add=(key,label,tokens,rate)=>{
       if(!count(tokens)){missing.push(`${label} Token 用量缺失`);return}
       if(!price(rate)){if(tokens>0)missing.push(`${label}单价未收录`);return}

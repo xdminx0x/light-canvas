@@ -22,12 +22,7 @@
   const failure = (message, code = 400) => response({error: message}, code);
   const all = kind => Object.values(state[kind] || {});
   const keyFor = provider => state.keys[provider.id] || (provider.apiKeyEnv && state.envKeys[provider.apiKeyEnv]) || '';
-  function publicProvider(p) {
-    const models = p.models || [];
-    const builtInImages = p.id === 'openai-images' && p.protocol === 'images' && /^https:\/\/api\.openai\.com\/v1\/?$/.test(p.baseUrl);
-    const choices = builtInImages ? [...new Set([...models,...window.LightCanvasSizing.modelIds])] : models;
-    return {...p,models:window.LightCanvasModels.sort(choices),hasKey:!!keyFor(p),keyHint:keyFor(p)?'已配置':''};
-  }
+  const publicProvider = p => ({...p, models:window.LightCanvasModels.sort(p.models||[]), hasKey: !!keyFor(p), keyHint: keyFor(p) ? '已配置' : ''});
   const assert = (condition, message) => { if (!condition) throw new Error(message); };
   const b64ToBytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
   const bytesToB64 = bytes => { let out = ''; for (let i = 0; i < bytes.length; i += 32768) out += String.fromCharCode(...bytes.subarray(i, i + 32768)); return btoa(out); };
@@ -65,7 +60,7 @@
   async function thumbnail(id) {
     if (thumbnailFolder) try { return await (await thumbnailFolder.getFileHandle(id+'.webp')).getFile(); } catch {}
     const original = await loadAsset(id);
-    const bitmap = await decodeImage(original);
+    const bitmap = await createImageBitmap(original);
     try {
       const scale = Math.min(1, 768 / Math.max(bitmap.width, bitmap.height));
       const canvas = document.createElement('canvas');
@@ -75,7 +70,7 @@
       canvas.width=canvas.height=0;
       if(thumbnailFolder) await writeFile(await thumbnailFolder.getFileHandle(id+'.webp',{create:true}),blob).catch(()=>{});
       return blob;
-    } finally { bitmap.close?.(); }
+    } finally { bitmap.close(); }
   }
   function trimImages() {
     let idle=0;
@@ -110,7 +105,7 @@
     const popup=anchor.hasAttribute('download')?null:window.open('about:blank','_blank',imageViewer?'popup,width=1100,height=850':undefined);
     if(!anchor.hasAttribute('download')&&!popup){alert('浏览器阻止了新窗口，请允许此页面打开弹出窗口。');return;}
     try {
-      if(imageViewer || popup && state.asset[id]?.mime === 'image/svg+xml') {
+      if(imageViewer) {
         const blob=await loadAsset(id);
         if(popup.closed)return;
         popup.opener=null;
@@ -256,8 +251,7 @@
       assert(!ids.size||p.imageEdit,'此接口未启用参考图编辑');
       endpoint=providerEndpoint(p,ids.size?'images/edits':'images/generations');
       const orderedIds=imageReferences.filter(i=>ids.has(i.assetId)).map(i=>i.assetId);
-      const output=window.LightCanvasSizing.outputOptions(d.model,params);
-      request={model:d.model,prompt:transmittedPrompt,n:params.n||1,...(plan?.apiSize||params.size?{size:plan?.apiSize||params.size}:{}),...(params.quality?{quality:params.quality}:{}),...output,...(ids.size?{images:orderedIds.map(id=>({...state.asset[id],assetId:id}))}:{})};
+      request={model:d.model,prompt:transmittedPrompt,n:params.n||1,...(plan?.apiSize||params.size?{size:plan?.apiSize||params.size}:{}),...(params.quality?{quality:params.quality}:{}),...(ids.size?{images:orderedIds.map(id=>({...state.asset[id],assetId:id}))}:{})};
       if(ids.size)transport='multipart';
     }else{
       assert(p.protocol==='responses'||p.protocol==='chat-completions','聊天模式需要聊天 API');assert(!ids.size||p.imageInput,'此接口未启用图片输入');
@@ -269,26 +263,12 @@
     }
     return {messages,request,endpoint,imageReferences,transmittedPrompt,...(plan?{imageDelivery:plan}:{}),providerName:p.name,providerId:p.id,protocol:p.protocol,model:d.model,mode:d.mode,contextCount:Math.max(0,sources.length-1),attachmentCount:ids.size+documents.size,documentIds:[...documents],documentAttachments:[...documents].map(id=>({...state.asset[id],assetId:id})),currentDocumentIds:[...currentDocuments],assetIds:[...ids],attachments:[...ids].map(id=>({...state.asset[id],assetId:id})),currentAssetIds:hasMentions?imageReferences.map(i=>i.assetId):[...(d.assetIds||[])],sourceNodeIds:sources,workspaceId,nodeId,currentPrompt:d.prompt,transport,currency:p.currency||'USD',...(d.mode==='image'?{imagePricing:window.LightCanvasCosts.pricing(d.model)}:{}),inputPrice:p.inputPrice??null,outputPrice:p.outputPrice??null,imagePrice:p.imagePrice??null};
   }
-  async function decodeImage(blob) {
-    if (blob.type === 'image/svg+xml') {
-      const image = new Image(), url = URL.createObjectURL(blob);
-      try {
-        image.src = url;
-        await image.decode();
-        return image;
-      } finally { URL.revokeObjectURL(url); }
-    }
-    return createImageBitmap(blob);
-  }
   async function renderImage(blob,plan,index) {
-    const decoded=await decodeImage(blob);
-    const width=decoded.width,height=decoded.height;
-    decoded.close?.();
-    const format=Object.entries(window.LightCanvasSizing.mimeTypes).find(([,mime])=>mime===blob.type)?.[0]||'png';
-    const original=await addAsset(blob,`generated-${index+1}-original.${format}`,blob.type||'image/png');
-    const actualSize=`${width}x${height}`;
+    const original=await addAsset(blob,`generated-${index+1}-original.png`,blob.type||'image/png');
+    const bmp=await createImageBitmap(blob);
+    const actualSize=`${bmp.width}x${bmp.height}`;
     const warning=plan?.apiSize&&plan.apiSize!==actualSize?`接口返回 ${actualSize}，与请求 ${plan.apiSize} 不一致；已保留接口原图。`:null;
-    return {originalAssetId:original.id,finalAssetId:original.id,originalName:original.name,originalMime:original.mime,finalName:original.name,finalMime:original.mime,sourceWidth:width,sourceHeight:height,width,height,method:'native',...(plan?{aspectRatio:plan.aspectRatio,resolution:plan.resolution,apiSize:plan.apiSize}:{}),...(warning?{warning}:{})};
+    const detail={originalAssetId:original.id,finalAssetId:original.id,originalName:original.name,originalMime:original.mime,finalName:original.name,finalMime:original.mime,sourceWidth:bmp.width,sourceHeight:bmp.height,width:bmp.width,height:bmp.height,method:'native',...(plan?{aspectRatio:plan.aspectRatio,resolution:plan.resolution,apiSize:plan.apiSize}:{}),...(warning?{warning}:{})};bmp.close();return detail;
   }
 
   function providerPrices(p){const num=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0?v:null;return{inputPrice:num(p?.inputPrice),outputPrice:num(p?.outputPrice),imagePrice:num(p?.imagePrice)}}
@@ -315,23 +295,12 @@
         else {for(let index=0;index<(s.request?.n||s.request?.params?.n||1);index++){const canvas=document.createElement('canvas');const [w,h]=(s.imageDelivery?.apiSize||'256x256').split('x').map(Number);canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d');ctx.fillStyle='#e5e7eb';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#333';ctx.font='18px sans-serif';ctx.fillText('Light Canvas',52,128);const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));const detail=await renderImage(blob,s.imageDelivery,index);run.assetIds.push(detail.finalAssetId);(run.outputAssets||={})[index]=detail.finalAssetId;(run.imageDelivery||=[]).push(detail)}}
       }else{
         assert(key,'此接口尚未配置 API 密钥');let payload=s.request,body,headers={Accept:'application/json',Authorization:`Bearer ${key}`};
-        if(s.transport==='multipart'){
-          const {images,svg,...fields}=payload, form=new FormData();
-          for(const [name,value] of Object.entries(fields))form.append(name,String(value));
-          if(svg){
-            form.append('svg[model]',svg.model);
-            if(svg.reasoning?.effort)form.append('svg[reasoning][effort]',svg.reasoning.effort);
-          }
-          for(const image of images)form.append(images.length===1?'image':'image[]',await loadAsset(image.assetId),image.name);
-          body=form;
-        }
+        if(s.transport==='multipart'){const form=new FormData();for(const [name,value] of Object.entries(payload))if(name!=='images')form.append(name,String(value));for(const image of payload.images){const blob=await loadAsset(image.assetId);form.append(payload.images.length===1?'image':'image[]',blob,image.name)}body=form}
         else{payload=clone(payload);const materialize=async value=>{if(value&&typeof value==='object'&&value.lcTextDocument){const a=state.asset[value.lcTextDocument];assert(a&&window.LightCanvasDocuments.isText(a.name),'文本附件不存在');const blob=await loadAsset(a.id);return {type:value.type,text:`文件：${a.name}\n${window.LightCanvasDocuments.text(await blob.arrayBuffer())}`}}if(typeof value==='string'&&value.startsWith('/api/assets/')){const id=value.split('/').pop(),a=state.asset[id],blob=await loadAsset(id);return `data:${a.mime};base64,${bytesToB64(await readBlob(blob))}`}if(Array.isArray(value))return Promise.all(value.map(materialize));if(value&&typeof value==='object'){for(const k of Object.keys(value))value[k]=await materialize(value[k])}return value};payload=await materialize(payload);body=JSON.stringify(payload);headers['Content-Type']='application/json'}
         const res=await nativeFetch(s.endpoint,{method:'POST',headers,body,signal:controller.signal});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(`API 返回 ${res.status}：${data.error?.message||data.message||'请检查模型和参数'}`);
         if(s.mode==='image'){
           assert(Array.isArray(data.data)&&data.data.length,'图片 API 没有返回图片');run.imageDelivery=[];
-          const mimeTypes=window.LightCanvasSizing.mimeTypes, format=data.output_format||s.request.output_format;
-          const mime=Object.hasOwn(mimeTypes,format)?mimeTypes[format]:'image/png';
-          for(const [i,item] of data.data.entries()){let blob;if(item.b64_json)blob=new Blob([b64ToBytes(item.b64_json)],{type:mime});else if(item.url){const remote=await nativeFetch(item.url);assert(remote.ok,'无法下载 API 返回的图片');blob=await remote.blob()}else throw Error('图片 API 返回内容无效');const detail=await renderImage(blob,s.imageDelivery,i);run.assetIds.push(detail.finalAssetId);(run.outputAssets||={})[i]=detail.finalAssetId;run.imageDelivery.push(detail);emitRun(run)}
+          for(const [i,item] of data.data.entries()){let blob;if(item.b64_json)blob=new Blob([b64ToBytes(item.b64_json)],{type:'image/png'});else if(item.url){const remote=await nativeFetch(item.url);assert(remote.ok,'无法下载 API 返回的图片');blob=await remote.blob()}else throw Error('图片 API 返回内容无效');const detail=await renderImage(blob,s.imageDelivery,i);run.assetIds.push(detail.finalAssetId);(run.outputAssets||={})[i]=detail.finalAssetId;run.imageDelivery.push(detail);emitRun(run)}
         }else if(s.protocol==='chat-completions')run.text=data.choices?.[0]?.message?.content||'';
         else run.text=data.output_text||data.output?.flatMap(item=>item.content||[]).filter(x=>x.type==='output_text').map(x=>x.text).join('')||'';
         run.usage=data.usage||null;

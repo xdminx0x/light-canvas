@@ -19420,8 +19420,6 @@ const JS = L.memo(function({ text: i, className: l = "" }) {
   return b.jsx("div", { className: `lc-markdown ${l}`, children: b.jsx(tO, { remarkPlugins: [_8], components: { a: ({ href: a, children: o }) => b.jsx("a", { href: a, target: "_blank", rel: "noopener noreferrer", children: o }), img: ({ src: a, alt: o }) => a != null && a.startsWith("/api/assets/") ? b.jsx(lcAssetImage, { src: a, alt: o || "返回的图片", loading: "lazy" }) : b.jsx("a", { href: a, target: "_blank", rel: "noopener noreferrer", children: o || "查看图片链接" }), table: ({ children: a }) => b.jsx("div", { className: "lc-markdown-table", tabIndex: 0, "aria-label": "可横向滚动的表格", children: b.jsx("table", { children: a }) }), pre: ({ children: a }) => b.jsx("pre", { tabIndex: 0, children: a }) }, children: i }) });
 }), Eb = ["1024x1024", "1536x1024", "1024x1536"], Ku = ["auto", "low", "medium", "high"], Cb = [...Ku, "xhigh", "max"], kb = ["1024x1024", "1536x1536", "2048x2048", "1536x1024", "2304x1536", "3072x2048", "1024x1536", "1536x2304", "2048x3072", "1536x864", "2048x1152", "2560x1440", "3840x2160", "864x1536", "1152x2048", "1440x2560", "2160x3840", "1024x768", "1536x1152", "2048x1536", "3072x2304", "768x1024", "1152x1536", "1536x2048", "2304x3072"], z8 = /* @__PURE__ */ new Set(["gpt-image-2", "gpt-image-2-2026-04-21"]), Nb = /* @__PURE__ */ new Set(["gpt-image-2.5-flare", "gpt-image-2.5-flare-2026-09-08", "gpt-image-2.5-sunburst", "gpt-image-2.5-sunburst-2026-09-08"]), _b = /* @__PURE__ */ new Set(["gpt-image-2.6-flare", "gpt-image-2.6-sunburst"]), T8 = /* @__PURE__ */ new Set(["gpt-image-1", "gpt-image-1-mini", "gpt-image-1.5"]);
 function Wp(e12) {
-  const image = window.LightCanvasSizing.capabilities(e12);
-  if (image) return { ...image, sizing: "flexible", sizes: kb, autoSize: true, maxCount: 10 };
   return z8.has(e12) || Nb.has(e12) ? { sizing: "flexible", sizes: [...kb], qualities: [...Nb.has(e12) ? Cb : Ku], autoSize: true, maxCount: 10 } : T8.has(e12) ? { sizing: "fixed", sizes: [...Eb], qualities: [...Ku], autoSize: true, maxCount: 10, note: e12 === "gpt-image-1" ? "此旧模型已从 OpenAI 官方下线；兼容服务的可用性以供应商为准。" : void 0 } : _b.has(e12) || e12 === "chatgpt-image-latest" ? { sizing: "standard-manual", sizes: [...Eb], qualities: [..._b.has(e12) ? Cb : Ku], autoSize: true, maxCount: 10, note: "提供已确认的标准尺寸；其他尺寸可手动填写，支持范围请核对供应商说明。" } : e12 === "dall-e-2" ? { sizing: "fixed", sizes: ["256x256", "512x512", "1024x1024"], qualities: ["standard"], autoSize: false, maxCount: 10, note: "DALL·E 2 已从 OpenAI 官方下线；这里保留兼容服务的旧版选项。" } : e12 === "dall-e-3" ? { sizing: "fixed", sizes: ["1024x1024", "1792x1024", "1024x1792"], qualities: ["standard", "hd"], autoSize: false, maxCount: 1, note: "DALL·E 3 已从 OpenAI 官方下线；这里保留兼容服务的旧版选项。" } : e12 === "demo-image" ? { sizing: "flexible", sizes: [...kb], qualities: [...Ku], autoSize: true, maxCount: 10, note: "本地演示可试选参数；返回的演示图固定为 256 × 256，不调用 API。" } : { sizing: "manual", sizes: [], qualities: null, autoSize: false, note: "此模型的尺寸、质量和张数范围尚未确认，请按供应商说明填写。" };
 }
 function eg(e12) {
@@ -19447,13 +19445,6 @@ function A8(e12) {
   return i.sizes.map((l) => ({ value: l, ratio: WS(l), label: l.replace("x", " × "), experimental: i.sizing === "flexible" && e12 !== "demo-image" && eE(l) }));
 }
 function tE(e12, i) {
-  if (window.LightCanvasSizing.capabilities(e12)) {
-    try {
-      window.LightCanvasSizing.plan(e12, i);
-      window.LightCanvasSizing.outputOptions(e12, i);
-      return [];
-    } catch (error) { return [error.message]; }
-  }
   const l = Wp(e12), a = [];
   if (!i.imageResolution && !i.imageAspectRatio && i.size && l.sizing !== "manual")
     if (i.size === "auto")
@@ -19482,17 +19473,12 @@ const lc12ImageLongEdges = { "1k": 1024, "2k": 2048, "4k": 3840 };
 function lc12ImageSelection(params, model) {
   const oldDimensions = eg(params.size);
   const oldRatio = WS(params.size);
-  const supported = window.LightCanvasSizing.capabilities(model);
-  const sizing = window.LightCanvasSizing.preview(model, params);
-  if (supported && sizing?.apiSize) return {
-    ratio: sizing.aspectRatio, tier: sizing.resolution === "custom" ? "custom" : params.imageResolution || "auto", dimensions: eg(sizing.apiSize), sizing
-  };
   const ratio = lc12ImageRatios.includes(params.imageAspectRatio)
     ? params.imageAspectRatio
     : lc12ImageRatios.includes(oldRatio) ? oldRatio : "auto";
   const legacyEdge = oldDimensions ? Math.max(oldDimensions.width, oldDimensions.height) : 0;
   const legacyTier = Object.keys(lc12ImageLongEdges).find((tier) => lc12ImageLongEdges[tier] === legacyEdge);
-  const tier = supported && params.imageResolution === "custom" ? "custom" : lc12ImageTiers.includes(params.imageResolution)
+  const tier = lc12ImageTiers.includes(params.imageResolution)
     ? params.imageResolution
     : legacyTier || "auto";
   const explicitSizing = params.imageAspectRatio !== void 0 || params.imageResolution !== void 0;
@@ -19503,48 +19489,9 @@ function lc12ImageSelection(params, model) {
     const factor = longEdge / Math.max(width, height);
     dimensions = { width: Math.round(width * factor), height: Math.round(height * factor) };
   }
+  const sizing = explicitSizing ? window.LightCanvasSizing.preview(model,params) : null;
   if(explicitSizing) dimensions=sizing?.apiSize?eg(sizing.apiSize):null;
   return { ratio, tier, dimensions, explicitSizing, sizing };
-}
-
-function lcImageOutputFields({ capability, params, onChange }) {
-  const format = params.outputFormat || "png";
-  const choice = (label, name, values, labels = {}) => b.jsxs("label", { className: "image-option-field", children: [
-    b.jsx("span", { children: label }),
-    b.jsxs("select", { className: "nodrag nowheel", value: params[name] ?? "", onChange: event => onChange({ [name]:event.target.value || void 0 }), children: [
-      b.jsx("option", { value:"", children:"接口默认" }),
-      values.map(value => b.jsx("option", { value, children:labels[value] || value.toUpperCase() }, value)),
-      params[name] && !values.includes(params[name]) && b.jsx("option", { value:params[name], children:`${params[name]} · 待调整` })
-    ] })
-  ] });
-  const number = (label, name, min, max, placeholder) => b.jsxs("label", { className:"image-option-field", children:[
-    b.jsx("span", { children:label }),
-    b.jsx("input", { className:"nodrag nowheel", type:"number", min,max,step:1,placeholder,value:params[name]??"",onChange:event=>onChange({[name]:event.target.value===""?void 0:Number(event.target.value)}) })
-  ] });
-  return b.jsxs("details", { className:"lc-image-output nodrag nowheel", children:[
-    b.jsx("summary", { children:"输出与高级选项" }),
-    b.jsxs("div", { className:"image-option-row image-option-secondary", children:[
-      choice("输出格式","outputFormat",capability.formats),
-      choice("背景","background",capability.backgrounds,{auto:"自动",opaque:"不透明",transparent:capability.version==="2"?"透明（预览）":"透明"})
-    ] }),
-    b.jsxs("div", { className:"image-option-row image-option-secondary", children:[
-      capability.complexity && choice("构图复杂度","complexity",capability.complexity,M8),
-      choice("内容审核","moderation",["auto","low"],M8),
-      window.LightCanvasSizing.supportsCompression(format) && number("输出压缩（%）","outputCompression",0,100,"默认 100")
-    ] }),
-    format === "gif" && b.jsxs("div", { className:"image-option-row image-option-secondary", children:[
-      number("GIF 帧数","frameCount",2,16,"默认 9"),
-      number("每帧毫秒数","frameDuration",20,2000,"默认 200")
-    ] }),
-    format === "svg" && capability.svgEfforts && b.jsxs("div", { className:"image-option-row image-option-secondary", children:[
-      b.jsxs("label", { className:"image-option-field", children:[
-        b.jsx("span", { children:"SVG 绘制模型" }),
-        b.jsx("input", { className:"nodrag nowheel", placeholder:"有项目权限时填写", value:params.svgModel??"", onChange:event=>onChange({svgModel:event.target.value}) })
-      ] }),
-      params.svgModel?.trim() && choice("SVG 推理力度","svgEffort",capability.svgEfforts,{...M8,none:"无",minimal:"最少"})
-    ] }),
-    (format === "gif" || format === "svg") && b.jsx("p", { className:"image-option-help", children:format === "gif" ? "GIF 需要项目开通预览权限，帧尺寸还受接口像素预算限制。" : "SVG 需要项目权限，每次生成 1 张。" })
-  ] });
 }
 
 function nE({ model: e12, params: i, onChange: l, compact: a = false, disabled: o = false }) {
@@ -19552,21 +19499,17 @@ function nE({ model: e12, params: i, onChange: l, compact: a = false, disabled: 
   const capability = Wp(e12);
   const selection = lc12ImageSelection(i,e12);
   // UI and request builder share native size validation.
-  const issues = capability.formats ? tE(e12,i) : [...tE(e12,i),...(selection.sizing?.error?[selection.sizing.error]:[])];
+  const issues = [...tE(e12, { ...i, size: void 0 }),...(selection.sizing?.error?[selection.sizing.error]:[])];
   const retainedQuality = i.quality && capability.qualities && !capability.qualities.includes(i.quality);
   const setRatio = (ratio) => l({
     imageAspectRatio: ratio,
-    imageResolution: capability.formats && ratio === "auto" ? "auto" : ratio !== "auto" && ["auto","custom"].includes(selection.tier) ? "1k" : selection.tier,
+    imageResolution: ratio !== "auto" && selection.tier === "auto" ? "1k" : selection.tier,
     size: void 0
   });
-  const setTier = (tier) => {
-    const ratio = lc12ImageRatios.includes(selection.ratio) ? selection.ratio : "auto";
-    const presetRatio = capability.formats && ratio === "auto" && tier !== "auto" ? (tier === "4k" ? "16:9" : "1:1") : ratio;
-    l({ imageAspectRatio: presetRatio, imageResolution: tier, size: void 0 });
-  };
+  const setTier = (tier) => l({ imageAspectRatio: selection.ratio, imageResolution: tier, size: void 0 });
   const dimensionsText = selection.dimensions
     ? `${selection.dimensions.width} × ${selection.dimensions.height} 像素`
-    : selection.tier === "custom" ? "输入宽和高以查看请求尺寸" : selection.tier !== "auto" ? `长边 ${lc12ImageLongEdges[selection.tier]} 像素 · 请选择画面比例` : "尺寸与比例由模型决定";
+    : selection.tier !== "auto" ? `长边 ${lc12ImageLongEdges[selection.tier]} 像素 · 比例由模型决定` : "尺寸与比例由模型决定";
   const deliveryText = selection.sizing?.error || selection.sizing?.note || "按接口默认尺寸返回原图。";
   return b.jsxs("fieldset", {
     className: `image-options image-options-v12 nodrag nowheel${a ? " is-compact" : ""}`,
@@ -19583,7 +19526,7 @@ function nE({ model: e12, params: i, onChange: l, compact: a = false, disabled: 
           return b.jsxs("button", {
             type: "button",
             className: "lc12-ratio-choice nodrag nowheel",
-            "aria-pressed": selection.tier !== "custom" && selection.ratio === ratio,
+            "aria-pressed": selection.ratio === ratio,
             "aria-label": ratio === "auto" ? "画面比例：智能" : `画面比例：${ratio}`,
             title: ratio === "auto" ? "智能：跟随模型返回的画面比例" : `${ratio} 画面比例`,
             onClick: () => setRatio(ratio),
@@ -19603,14 +19546,10 @@ function nE({ model: e12, params: i, onChange: l, compact: a = false, disabled: 
           className: "lc12-resolution-choice nodrag nowheel",
           "aria-pressed": selection.tier === tier,
           "aria-label": `分辨率：${tier === "auto" ? "自动" : tier.toUpperCase()}`,
-          title: tier === "auto" ? "自动：智能比例使用接口默认；固定比例使用 1K" : `${tier.toUpperCase()} 档 · 按比例计算可用的原生像素`,
+          title: tier === "auto" ? "自动：智能比例使用接口默认；固定比例使用 1K" : `${tier.toUpperCase()} · 长边 ${lc12ImageLongEdges[tier]} 像素`,
           onClick: () => setTier(tier),
           children: tier === "auto" ? "自动" : tier.toUpperCase()
         }, tier)) }),
-        capability.formats && b.jsxs("div", { className:"lc-image-custom-size", children:[
-          b.jsx("button", { type:"button", className:"lc12-resolution-choice nodrag nowheel", "aria-pressed":selection.tier==="custom", onClick:()=>l({imageAspectRatio:"auto",imageResolution:"custom",size:selection.sizing?.apiSize||i.size||""}), children:"自定义尺寸" }),
-          selection.tier === "custom" && b.jsx("input", { className:"nodrag nowheel", "aria-label":"自定义宽高", placeholder:"例如 3840x2160", value:i.size??"", onChange:event=>l({size:event.target.value}) })
-        ] }),
         b.jsx("p", { className: "lc12-image-dimensions", "aria-live": "polite", children: dimensionsText })
       ] }),
       b.jsxs("div", { className: "image-option-row image-option-secondary", children: [
@@ -19624,10 +19563,9 @@ function nE({ model: e12, params: i, onChange: l, compact: a = false, disabled: 
         ] }),
         b.jsxs("label", { className: "image-option-field", children: [
           b.jsx("span", { children: "生成张数" }),
-          b.jsx("input", { className: "nodrag nowheel", "aria-label": "图片生成张数", type: "number", inputMode: "numeric", min: "1", max: capability.formats && i.outputFormat === "svg" ? 1 : capability.maxCount, step: "1", placeholder: "默认 1", value: i.n ?? "", onChange: (event) => l({ n: event.target.value === "" ? void 0 : Number(event.target.value) }) })
+          b.jsx("input", { className: "nodrag nowheel", "aria-label": "图片生成张数", type: "number", inputMode: "numeric", min: "1", max: capability.maxCount, step: "1", placeholder: "默认 1", value: i.n ?? "", onChange: (event) => l({ n: event.target.value === "" ? void 0 : Number(event.target.value) }) })
         ] })
       ] }),
-      capability.formats && b.jsx(lcImageOutputFields, { capability, params:i, onChange:l }),
       b.jsx("p", { id: `${id}-delivery`, className: "image-option-help lc12-image-delivery", children: deliveryText }),
       issues.length > 0 && b.jsxs("div", { id: `${id}-issues`, className: "image-option-issues", role: "status", children: [b.jsx(jp, { size: 14, "aria-hidden": true }), b.jsx("div", { children: issues.map((issue) => b.jsx("p", { children: issue }, issue)) })] })
     ]
@@ -19748,7 +19686,7 @@ function lc13NodeOptions({data,children}) {
   const parts=[model];
   if(image) {
     parts.push(selection.ratio === "auto" ? "智能比例" : selection.ratio);
-    parts.push(selection.tier === "custom" ? (selection.dimensions ? selection.dimensions.width+"×"+selection.dimensions.height : "自定义尺寸") : selection.tier === "auto" ? "自动尺寸" : selection.tier.toUpperCase());
+    parts.push(selection.tier === "auto" ? (selection.dimensions ? selection.dimensions.width+"×"+selection.dimensions.height : "自动尺寸") : selection.tier.toUpperCase());
     parts.push(M8[data.params?.quality]||data.params?.quality||"默认");
   }
   const label=image ? "模型与图片设置" : "聊天模型";
