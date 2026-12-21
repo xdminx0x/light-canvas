@@ -1,4 +1,4 @@
-# 轻画布开发交接 · 3.0.6
+# 轻画布开发交接 · 3.0.7
 
 详见CHANGELOG.md。运行时双击index.html，选择本机数据文件夹。仓库不包含用户数据；首次使用新建数据文件夹并配置 API。不要改回必须命令启动的服务器。
 
@@ -70,7 +70,9 @@ Python 3 执行 src/rebuild.py；在src 目录 npm test。Node/Playwright/Chrome
 
 - lcCanvasFlowNode 只在传给 React Flow 时提供初始宽度及固定头部端口几何，测量后的 handleBounds 优先；避免端口测量延迟导致生成线缺失，不向 API 或 data 添加显示元数据。
 - lcCanvasEdge 按当前缩放补偿 strokeWidth，保持屏幕线宽；外层 HTML 的 CSS 缩放不能仅依赖 SVG non-scaling-stroke。generation-edges.mjs 覆盖端口测量延迟和离屏双结果。
-- image-sizing.js 共用原生尺寸计算与校验，前端预览和后端请求不可分叉；尺寸限制依据 OpenAI 官方 image-generation 文档。
+- image-sizing.js 共用 GPT Image 2.0、2.5、2.6 的模型能力、原生尺寸计算与输出参数校验。4K 档保留所选比例，在 API 边长和像素上限内取最大尺寸。手填尺寸严格校验。前端预览和后端请求共用此实现。
+- Images API 的 JSON 和 multipart 请求共用输出参数。按返回的格式保存原始文件和 MIME，SVG 仅在图片上下文中预览，动画保留在 GIF 原文件内。项目权限和 GIF 像素预算由 API 校验。
+- 官方 OpenAI 生图预置在读取时合并 GPT Image 2 系列列表，既有提供商自定义模型与节点选择均按原数据读取。
 - 不做本地缩放/补边；返回实际尺寸不符时保留原始字节并记录 warning，结果节点与详情均显示。旧记录不改写。
 - 横向端口固定距顶部 25px；节点显式设置 sourcePosition Right / targetPosition Left，与实际 handle 方向一致。
 - native-sizing.mjs 覆盖比例/尺寸限制、模拟请求参数、生成中/完成后的长节点连线、返回尺寸差异及原始字节一致性。不得用真实密钥调用付费 API 做回归。
